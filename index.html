@@ -111,11 +111,12 @@ function newGame(){score=0;lives=3;level=1;trip=0;mushroomsEaten=0;parse();reset
 
 // ---------- input ----------
 const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
-addEventListener('keydown',e=>{const d=keymap[e.key];if(d){pac&&(pac.next=d);e.preventDefault();}if((e.key==='Enter'||e.key===' ')&&!running){startGame();}});
+addEventListener('keydown',e=>{const d=keymap[e.key];if(d){pac&&(pac.next=steer(d));e.preventDefault();}if((e.key==='Enter'||e.key===' ')&&!running){startGame();}});
+const steer=d=>(level===3?OPP[d]:d);
 let ts=null;
 addEventListener('touchstart',e=>{const t=e.touches[0];ts=[t.clientX,t.clientY];},{passive:true});
 addEventListener('touchmove',e=>{if(!ts||!pac)return;const t=e.touches[0];const dx=t.clientX-ts[0],dy=t.clientY-ts[1];
-  if(Math.hypot(dx,dy)>22){pac.next=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');ts=[t.clientX,t.clientY];}},{passive:true});
+  if(Math.hypot(dx,dy)>22){pac.next=steer(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));ts=[t.clientX,t.clientY];}},{passive:true});
 addEventListener('touchend',()=>ts=null);
 
 // ---------- audio ----------
@@ -141,7 +142,7 @@ function eatAt(x,y){
     ghosts.forEach(gh=>{if(!gh.eaten&&!gh.inHouse){gh.frightened=true;reverse(gh);}});
     valium.on=true;sfxShroom();flash(TRIP_LINES[Math.min(mushroomsEaten-1,TRIP_LINES.length-1)]);}
   if(valium.on&&x===valium.x&&y===valium.y){valium.on=false;trip=0;score+=200;sfxValium();flash('ahh... sober');}
-  if(dots<=0){level++;flash('LEVEL '+level);const keepTrip=trip;parse();resetPositions();trip=keepTrip;valium.on=trip>0;}
+  if(dots<=0){level++;flash(level===3?'LEVEL 3: CONTROLS INVERTED':'LEVEL '+level);const keepTrip=trip;parse();resetPositions();trip=keepTrip;valium.on=trip>0;}
   updHud();
 }
 function reverse(e){if(!e.moving)return;e.tx+=e.dx;e.ty+=e.dy;e.tx=wrapX(e.tx);e.dx*=-1;e.dy*=-1;e.p=1-e.p;e.dir=dirName(e.dx,e.dy);}
@@ -205,7 +206,7 @@ function die(){lives--;updHud();sfxDie();deathT=1.4;
     $('overText').innerHTML='Score <em>'+score+'</em><br>Mushrooms eaten: <em>'+mushroomsEaten+'</em><br>'+(trip>0?'You never came down.':'You died sober.');
     $('over').classList.remove('hidden');},1400);}
 }
-function updHud(){$('score').textContent=score;$('lives').textContent=Math.max(0,lives);$('level').textContent=level;}
+function updHud(){$('score').textContent=score;$('lives').textContent=Math.max(0,lives);$('level').innerHTML=level+(level===3?' <span style="color:#ff3cac">INVERTED</span>':'');}
 
 function update(dt){
   time+=dt;valium.pulse+=dt;
@@ -276,7 +277,7 @@ function draw(){
   g.fillStyle='#000';g.fillRect(0,0,W,H);
   drawWalls();drawDots();
   if(ghosts){ghosts.forEach(drawGhost);drawPac();}
-  if(running&&readyT>0&&deathT<=0){g.fillStyle='#ffe14d';g.font='14px "Press Start 2P"';g.textAlign='center';g.fillText('READY!',W/2,13*T+T*0.7+T);}
+  if(running&&readyT>0&&deathT<=0){g.fillStyle='#ffe14d';g.font='14px "Press Start 2P"';g.textAlign='center';g.fillText('READY!',W/2,13*T+T*0.7+T);if(level===3){g.fillStyle='#ff3cac';g.font='10px "Press Start 2P"';g.fillText('CONTROLS INVERTED',W/2,13*T+T*0.7+T+20);}}
 }
 
 // ---------- WebGL melt post-process ----------
@@ -352,7 +353,7 @@ function startGame(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioC
   $('start').classList.add('hidden');$('over').classList.add('hidden');newGame();running=true;}
 $('go').onclick=startGame;$('again').onclick=startGame;
 parse();resetPositions();readyT=0;
-window.__game={get state(){return{score,lives,level,trip,dots,running,valiumOn:valium.on,pac:pos(pac)};},setTrip(v){trip=v;valium.on=v>0;}};
+window.__game={get state(){return{score,lives,level,trip,dots,running,valiumOn:valium.on,pac:pos(pac)};},setTrip(v){trip=v;valium.on=v>0;},setLevel(n){level=n;parse();resetPositions();updHud();}};
 requestAnimationFrame(frame);
 })();
 </script>
